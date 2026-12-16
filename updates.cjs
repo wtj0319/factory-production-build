@@ -1,0 +1,9 @@
+const fs=require('node:fs'),path=require('node:path');
+class Updates{
+ constructor({app,dir,snapshot,updater,config}){Object.assign(this,{app,dir,snapshot,updater,config});this.status={phase:'未开通',version:app.getVersion(),reason:'需要更新发布地址与正式开发者签名'};this.ready=false;this.downloading=false;if(!config.url||!config.macDeveloperIdReady)return;const u=new URL(config.url);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('更新发布地址无效');if(!app.isPackaged){this.status.reason='开发环境不执行自动安装';return;}this.ready=true;updater.autoDownload=false;updater.autoInstallOnAppQuit=false;updater.allowDowngrade=false;updater.setFeedURL({provider:'generic',url:u.href});updater.on('error',()=>{this.downloading=false;this.status={...this.status,phase:'更新失败',reason:'检查网络、发布文件及签名；当前版本保持不变'};});updater.on('update-available',info=>this.status={...this.status,phase:'发现新版本',nextVersion:info.version,reason:''});updater.on('update-not-available',()=>this.status={...this.status,phase:'已是最新版本',reason:''});updater.on('download-progress',p=>this.status={...this.status,phase:'下载中',percent:Math.round(p.percent)});updater.on('update-downloaded',()=>{this.downloading=false;this.status={...this.status,phase:'已下载，等待安装'};});}
+ info(){return {...this.status,configured:this.ready};}
+ async check(){if(!this.ready)return this.info();if(this.downloading)return this.info();this.status={...this.status,phase:'检查中'};try{await this.updater.checkForUpdates();}catch{this.status={...this.status,phase:'更新失败',reason:'无法验证更新，请检查网络或发布配置'};}return this.info();}
+ async download(){if(!this.ready||this.status.phase!=='发现新版本')throw Error('尚无可下载的有效更新');this.downloading=true;try{await this.updater.downloadUpdate();return this.info();}catch{this.downloading=false;throw Error('更新下载或签名校验失败，当前版本未改变');}}
+ install(){if(!this.ready||this.status.phase!=='已下载，等待安装')throw Error('更新尚未准备好');this.snapshot('before-update');this.updater.quitAndInstall(false,true);}
+}
+module.exports={Updates};
