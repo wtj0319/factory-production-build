@@ -1,0 +1,8 @@
+const https=require('node:https'),http=require('node:http');
+class Remote{
+ constructor(url,{allowLocalTest=false}={}){const u=new URL(url);if((u.protocol!=='https:'&&!(allowLocalTest&&u.protocol==='http:'&&u.hostname==='127.0.0.1'))||u.username||u.password||u.search||u.hash||u.pathname!=='/')throw Error('共享服务需使用 HTTPS 根地址');this.url=u.origin;this.token=null;this.user=null;}
+ async call(route,method='GET',data){const body=data?Buffer.from(JSON.stringify(data)):null;return new Promise((resolve,reject)=>{const u=new URL(route,this.url);const req=(u.protocol==='https:'?https:http).request(u,{method,headers:{'Content-Type':'application/json',...(body?{'Content-Length':body.length}:{}),...(this.token?{Authorization:'Bearer '+this.token}:{})},timeout:20000},res=>{let size=0,parts=[];res.on('data',c=>{size+=c.length;if(size>50*1024*1024){res.destroy();reject(Error('服务器响应过大'));return;}parts.push(c);});res.on('error',()=>reject(Error('共享服务响应中断')));res.on('end',()=>{try{const r=JSON.parse(Buffer.concat(parts).toString());if(res.statusCode>=300){if(res.statusCode===401){this.token=null;this.user=null;}reject(Error(r.error||'共享服务请求失败'));return;}resolve(r);}catch(e){reject(Error('共享服务响应无效'));}});});req.on('timeout',()=>req.destroy());req.on('error',()=>reject(Error('无法连接共享服务；未将操作另存到本地，请联网后重试')));if(body)req.write(body);req.end();});}
+ async login(p){const r=await this.call('/api/login','POST',p);this.token=r.token;this.user=r.user;return {user:r.user,state:r.state};}
+ async logout(){try{if(this.token)await this.call('/api/logout','POST',{});}finally{this.token=null;this.user=null;}}
+}
+module.exports={Remote};
