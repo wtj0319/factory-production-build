@@ -1,0 +1,61 @@
+{
+  "name": "factory-production",
+  "version": "1.3.0",
+  "description": "轮椅、助行器、坐便器工厂订单与生产管理",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test *.test.cjs",
+    "dist": "electron-builder --mac dmg --arm64"
+  },
+  "keywords": [],
+  "author": "Factory Tools",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "jsdom": "^29.1.1"
+  },
+  "productName": "工厂订单生产管理",
+  "build": {
+    "appId": "com.factory.production.local",
+    "productName": "工厂订单生产管理",
+    "directories": {
+      "output": "../../outputs"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "model.cjs",
+      "index.html",
+      "app.js",
+      "style.css",
+      "auth.cjs",
+      "legacy-model.cjs",
+      "dashboard.js",
+      "backup.cjs",
+      "s3-backup.cjs",
+      "remote.cjs",
+      "updates.cjs",
+      "release-config.json"
+    ],
+    "mac": {
+      "category": "public.app-category.business",
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "win": {
+      "target": "nsis"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}
