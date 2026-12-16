@@ -15,7 +15,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx electron-builder --win nsis --x64 --config.directories.output=dist
+      - run: npx electron-builder --win nsis --x64 --config.directories.output=dist --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: factory-production-windows
